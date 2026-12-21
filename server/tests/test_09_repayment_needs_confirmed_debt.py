@@ -1,0 +1,46 @@
+"""
+User story: As a lender, I don't want repayments recorded on a debt I haven't accepted yet,
+so that repayments only count against debts we both agreed to.
+
+The test creates a PENDING $35.00 debt from "jordan" to "sam", then builds (but does not save)
+a $5.00 repayment and runs full_clean().
+
+full_clean() must raise a ValidationError.
+"""
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+
+from debt_app.models import Debt, Repayment
+from user_app.models import AppUser
+
+
+def make_user(email="fr@fr.com", tag="fr", password="payback-123"):
+    """Creates a user the same way the app will: through UserManager.create_user."""
+    return AppUser.objects.create_user(email, password, tag=tag, display_name=tag.title())
+
+
+def make_debt(lender, borrower, created_by, amount="35.00", status=Debt.Status.PENDING):
+    """Creates a debt due in 7 days."""
+    return Debt.objects.create(
+        lender=lender,
+        borrower=borrower,
+        created_by=created_by,
+        amount=Decimal(amount),
+        reason="Car repair",
+        due_date=date.today() + timedelta(days=7),
+        status=status,
+    )
+
+
+class Test_repayment_needs_confirmed_debt(TestCase):
+    def test_009_repayment_needs_confirmed_debt(self):
+        jordan = make_user("jordan@fr.com", "jordan")
+        sam = make_user("sam@fr.com", "sam")
+        debt = make_debt(jordan, sam, created_by=sam)
+        repayment = Repayment(debt=debt, recorded_by=sam, amount=Decimal("5.00"))
+        with self.assertRaises(ValidationError):
+            repayment.full_clean()

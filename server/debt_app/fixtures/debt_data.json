@@ -1,0 +1,38 @@
+[
+{
+  "model": "debt_app.debt",
+  "pk": 1,
+  "fields": {
+    "lender": 2,
+    "borrower": 3,
+    "created_by": 3,
+    "amount": "35.00",
+    "currency": "USD",
+    "reason": "Car repair",
+    "due_date": "2026-12-24",
+    "status": "confirmed",
+    "created_at": "2026-12-21T21:57:08.381Z",
+    "updated_at": "2026-12-21T21:57:08.390Z",
+    "confirmed_at": null,
+    "paid_at": null
+  }
+},
+{
+  "model": "debt_app.debt",
+  "pk": 2,
+  "fields": {
+    "lender": 4,
+    "borrower": 3,
+    "created_by": 4,
+    "amount": "50.00",
+    "currency": "USD",
+    "reason": "Concert tickets",
+    "due_date": "2027-01-04",
+    "status": "pending",
+    "created_at": "2026-12-21T21:57:08.398Z",
+    "updated_at": "2026-12-21T21:57:08.398Z",
+    "confirmed_at": null,
+    "paid_at": null
+  }
+}
+]

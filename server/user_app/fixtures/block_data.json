@@ -1,0 +1,13 @@
+[
+{
+  "model": "user_app.block",
+  "pk": 1,
+  "fields": {
+    "blocker": 2,
+    "blocked": 4,
+    "level": "pause",
+    "reason": "Too many requests",
+    "created_at": "2026-12-21T21:57:08.400Z"
+  }
+}
+]

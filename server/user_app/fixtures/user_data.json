@@ -1,0 +1,78 @@
+[
+{
+  "model": "user_app.appuser",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$aIFaCnYu7aJ1UP1rj4zty9$o2dIU+LlovfR5HM4bEjAEre/x8isfZRK5ha/yZVKpto=",
+    "last_login": "2026-12-21T21:49:55.820Z",
+    "is_superuser": true,
+    "email": "1stforgottentoy@gmail.com",
+    "tag": "toyzilla",
+    "display_name": "Toya",
+    "home_currency": "USD",
+    "reminders_enabled": true,
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-21T21:11:34.592Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "user_app.appuser",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$7UnKf1eFzVqN24bJHXsgpR$AZieP8N0NB60uIcEd8Nk2DkZLkfTQw/QD5YkzjYUwJ0=",
+    "last_login": null,
+    "is_superuser": false,
+    "email": "jordan@payback.com",
+    "tag": "jordan",
+    "display_name": "Jordan",
+    "home_currency": "USD",
+    "reminders_enabled": true,
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T21:57:07.864Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "user_app.appuser",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$LkjpMiY9NVhyhtyr1iUrNC$iEURC9R94ccMxNpvYVfDUENiIEnMQHhI7j+s2sS8Hpw=",
+    "last_login": null,
+    "is_superuser": false,
+    "email": "sam@payback.com",
+    "tag": "sam",
+    "display_name": "Sam",
+    "home_currency": "USD",
+    "reminders_enabled": true,
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T21:57:08.121Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "user_app.appuser",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$HrIfqRdR0lzRjU1SZQASsW$xiuCHVsCNUFjtQazKsGIp69s2u4xcKbiQJnjyUDQD7I=",
+    "last_login": null,
+    "is_superuser": false,
+    "email": "riley@payback.com",
+    "tag": "riley",
+    "display_name": "Riley",
+    "home_currency": "USD",
+    "reminders_enabled": true,
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-21T21:57:08.379Z",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]
