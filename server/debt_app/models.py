@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q, Sum
+from django.utils import timezone
 
 # settings.AUTH_USER_MODEL is the string "user_app.AppUser".
 # Using it (instead of importing AppUser) is Django's recommended way to
@@ -81,6 +82,20 @@ class Debt(models.Model):
         return self.status == self.Status.CONFIRMED and self.due_date < date.today()
 
     # ---- validation that involves more than one field ----
+    
+    
+    def refresh_paid_status(self):
+        """Day 2: call after any repayment changes. Moves the debt to PAID at $0, and back if reopened."""
+        if self.status == self.Status.CONFIRMED and self.remaining <= 0:
+            self.status = self.Status.PAID
+            self.paid_at = timezone.now()
+            self.save()
+        elif self.status == self.Status.PAID and self.remaining > 0:
+            self.status = self.Status.CONFIRMED
+            self.paid_at = None
+            self.save()   
+    
+    
     def clean(self):
         if self.created_by_id not in (self.lender_id, self.borrower_id):
             raise ValidationError("The creator must be the lender or the borrower.")
@@ -115,7 +130,10 @@ class Repayment(models.Model):
         return f"{self.amount} toward debt #{self.debt_id}"
 
     def clean(self):
-        if self.debt.status not in (Debt.Status.CONFIRMED,):
+        # if self.debt.status not in (Debt.Status.CONFIRMED,):
+        #     raise ValidationError("You can only record repayments on a confirmed debt.")
+        # PAID is allowed too, so a repayment on a paid-off debt can still be corrected.
+        if self.debt.status not in (Debt.Status.CONFIRMED, Debt.Status.PAID):
             raise ValidationError("You can only record repayments on a confirmed debt.")
         # When editing, don't count this repayment's old amount against itself.
         already_paid = self.debt.repayments.exclude(pk=self.pk).aggregate(

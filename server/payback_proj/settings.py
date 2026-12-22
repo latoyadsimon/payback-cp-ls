@@ -21,6 +21,7 @@ into the container from the .env file (env_file: .env).
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -151,3 +152,36 @@ MAILERS = {
 # Our custom user model. Must be set BEFORE the first migrate.
 
 AUTH_USER_MODEL = "user_app.AppUser"
+
+
+
+
+# ---------------------------------------------------------------------------
+# Day 2: Django REST Framework + JWT in HttpOnly cookies
+# ---------------------------------------------------------------------------
+
+REST_FRAMEWORK = {
+    # Every view reads the JWT from the "access" cookie...
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "user_app.authentication.CookieAuthentication",
+    ],
+    # ...and every view requires a logged-in user unless it says otherwise.
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,  # every refresh hands out a NEW refresh token
+    "BLACKLIST_AFTER_ROTATION": True,  # ...and the old one stops working
+    "UPDATE_LAST_LOGIN": True,
+}
+
+# Cookies marked Secure are only sent over HTTPS. False for local development
+# (http://localhost), True in production (Day 3).
+AUTH_COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "False").lower() == "true"
+
+# Where loaddata and the tests' `fixtures = [...]` look for JSON files.
+FIXTURE_DIRS = [BASE_DIR / "tests" / "fixtures"]
