@@ -1,10 +1,13 @@
+# One file for development AND production, like the curriculum.
+# What changes between them lives in .env (DEBUG, COOKIE_SECURE, GUNICORN_CMD_ARGS,
+# NGINX_CONF, DOMAIN), so your laptop and EC2 run the same services.
 services:
   db:
     build: ./db
     env_file:
       - .env
     ports:
-      - "5433:5432"
+      - "5433:5432" # for your laptop (and the PostgreSQL MCP server); EC2's firewall keeps it closed
     volumes:
       - payback_data:/var/lib/postgresql/data
     healthcheck:
@@ -12,16 +15,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
 
+  # Day 3: Gunicorn instead of runserver. On your laptop, GUNICORN_CMD_ARGS=--reload in .env
+  # restarts it when you save a file, like runserver did.
   backend:
     build: ./server
     env_file:
       - .env
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn payback_proj.wsgi:application --bind 0.0.0.0:8000 --workers 2"
     ports:
       - "8000:8000"
     volumes:
@@ -31,6 +40,25 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    restart: unless-stopped
+
+  # Day 3: the front door on ports 80 and 443
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        NGINX_CONF: ${NGINX_CONF:-http}
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro # certificates Certbot saved on the host (curriculum: Acquiring SSL)
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   payback_data:

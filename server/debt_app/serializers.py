@@ -6,7 +6,7 @@ from rest_framework import serializers
 from debt_app.honesty import honesty_for
 from user_app.models import AppUser, Block
 
-from .models import Debt, Repayment
+from .models import Debt, Notification, Repayment
 
 
 def django_errors_to_drf(error):
@@ -55,16 +55,31 @@ class DebtSerializer(serializers.ModelSerializer):
     friend_tag = serializers.CharField(write_only=True, required=False)
     i_am = serializers.ChoiceField(choices=["lender", "borrower"], write_only=True, required=False)
 
+    # class Meta:
+    #     model = Debt
+    #     fields = [
+    #         "id", "lender", "borrower", "created_by", "my_role", "other_person",
+    #         "amount", "currency", "reason", "due_date", "status",
+    #         "total_repaid", "remaining", "is_overdue",
+    #         "confirmed_at", "paid_at", "created_at", "repayments",
+    #         "friend_tag", "i_am",
+    #     ]
+    #     read_only_fields = ["status", "confirmed_at", "paid_at", "created_at"]
+
+
+
     class Meta:
         model = Debt
         fields = [
             "id", "lender", "borrower", "created_by", "my_role", "other_person",
             "amount", "currency", "reason", "due_date", "status",
             "total_repaid", "remaining", "is_overdue",
-            "confirmed_at", "paid_at", "created_at", "repayments",
+            "confirmed_at", "paid_at", "created_at", "last_reminded_at", "repayments",
             "friend_tag", "i_am",
         ]
-        read_only_fields = ["status", "confirmed_at", "paid_at", "created_at"]
+        read_only_fields = ["status", "confirmed_at", "paid_at", "created_at", "last_reminded_at"]
+
+
 
     def _me(self):
         return self.context["request"].user
@@ -122,3 +137,16 @@ class DebtSerializer(serializers.ModelSerializer):
             attrs["lender"], attrs["borrower"] = friend, me
         attrs["created_by"] = me
         return attrs
+    
+    
+    
+    
+class NotificationSerializer(serializers.ModelSerializer):
+    """Day 3: one inbox message. Only is_read can be changed."""
+
+    kind_label = serializers.CharField(source="get_kind_display", read_only=True)
+
+    class Meta:
+        model = Notification
+        fields = ["id", "debt", "kind", "kind_label", "message", "is_read", "emailed", "created_at"]
+        read_only_fields = ["debt", "kind", "message", "emailed", "created_at"]

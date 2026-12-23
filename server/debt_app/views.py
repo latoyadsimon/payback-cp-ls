@@ -1,4 +1,5 @@
-from decimal import Decimal
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -8,8 +9,10 @@ from rest_framework.response import Response
 
 from user_app.views import AuthenticatedView
 
-from .models import Debt, Repayment
-from .serializers import DebtSerializer, RepaymentSerializer
+from .exchange import ExchangeRateError, convert
+from .models import Debt, Notification, Repayment
+from .notify import money, notify
+from .serializers import DebtSerializer, NotificationSerializer, RepaymentSerializer
 
 
 def my_debts(user):
@@ -45,6 +48,11 @@ class AllDebts(AuthenticatedView):
         ser = DebtSerializer(data=request.data, context={"request": request})
         ser.is_valid(raise_exception=True)
         debt = ser.save()  # status starts as PENDING (the model's default)
+        # Day 3: tell the other person there's something to review (in-app only).
+        other = debt.borrower if debt.lender_id == request.user.id else debt.lender
+        notify(other, debt, Notification.Kind.REQUEST,
+               f"{request.user.display_name} recorded {money(debt, debt.amount)} for \"{debt.reason}\". Please review it.",
+               email=False)
         return Response(DebtSerializer(debt, context={"request": request}).data, status=s.HTTP_201_CREATED)
 
 
@@ -107,25 +115,125 @@ class ADebt(AuthenticatedView):
         return Response(status=s.HTTP_204_NO_CONTENT)
 
 
+
+
+
+
+# converts every debt into your home currency:
 class DebtSummary(AuthenticatedView):
-    """GET /api/v1/debts/summary/  ->  the numbers on the Dashboard."""
+    """GET /api/v1/debts/summary/  ->  the numbers on the Dashboard, in the user's home currency."""
 
     def get(self, request):
         me = request.user
+        home = me.home_currency
         confirmed = my_debts(me).filter(status=Debt.Status.CONFIRMED)
-        i_owe = [d for d in confirmed if d.borrower_id == me.id]
-        owed_to_me = [d for d in confirmed if d.lender_id == me.id]
+        you_owe = owed_to_you = Decimal("0.00")
+        rates_ok = True
+        for debt in confirmed:
+            try:
+                # Day 3: External API #1 turns a 50 EUR debt into USD (or whatever "home" is).
+                value = convert(debt.remaining, debt.currency, home)
+            except ExchangeRateError:
+                value, rates_ok = debt.remaining, False  # fall back to the raw number
+            if debt.borrower_id == me.id:
+                you_owe += value
+            else:
+                owed_to_you += value
         next_due = confirmed.order_by("due_date").first()
         return Response(
             {
                 # Money goes out as text ("20.00"), the same way DRF's DecimalFields do.
-                "you_owe": str(sum((d.remaining for d in i_owe), Decimal("0.00"))),
-                "owed_to_you": str(sum((d.remaining for d in owed_to_me), Decimal("0.00"))),
+                "home_currency": home,
+                "you_owe": str(you_owe),
+                "owed_to_you": str(owed_to_you),
+                "rates_ok": rates_ok,
                 "waiting_on_you": my_debts(me).filter(status=Debt.Status.PENDING).exclude(created_by=me).count(),
                 "next_due": DebtSerializer(next_due, context={"request": request}).data if next_due else None,
             },
             status=s.HTTP_200_OK,
         )
+
+
+
+
+class RemindBorrower(AuthenticatedView):
+    """Day 3: POST /api/v1/debts/<id>/remind/  ->  the lender's "Send Reminder" button."""
+
+    def post(self, request, id):
+        debt = get_object_or_404(my_debts(request.user), id=id)
+        if debt.lender_id != request.user.id:
+            return forbidden("Only the lender can send a reminder.")
+        if debt.status != Debt.Status.CONFIRMED:
+            return Response({"detail": "Reminders are only for confirmed, unpaid debts."},
+                            status=s.HTTP_400_BAD_REQUEST)
+        now = timezone.now()
+        if debt.last_reminded_at and now - debt.last_reminded_at < timedelta(days=1):
+            return Response({"detail": "You already sent a reminder today. Try again tomorrow."},
+                            status=s.HTTP_429_TOO_MANY_REQUESTS)
+        note = notify(
+            debt.borrower, debt, Notification.Kind.NUDGE,
+            f"{request.user.display_name} sent a friendly reminder: {money(debt)} for \"{debt.reason}\" is due {debt.due_date}.",
+        )
+        debt.last_reminded_at = now
+        debt.save(update_fields=["last_reminded_at"])
+        return Response(NotificationSerializer(note).data, status=s.HTTP_201_CREATED)
+
+
+class AllNotifications(AuthenticatedView):
+    """Day 3: GET /api/v1/notifications/?unread=true"""
+
+    def get(self, request):
+        notes = request.user.notifications.all()
+        if request.query_params.get("unread") == "true":
+            notes = notes.filter(is_read=False)
+        return Response(NotificationSerializer(notes, many=True).data, status=s.HTTP_200_OK)
+
+
+class ReadAllNotifications(AuthenticatedView):
+    """Day 3: POST /api/v1/notifications/read-all/"""
+
+    def post(self, request):
+        updated = request.user.notifications.filter(is_read=False).update(is_read=True)
+        return Response({"updated": updated}, status=s.HTTP_200_OK)
+
+
+class ANotification(AuthenticatedView):
+    """Day 3: PATCH, DELETE /api/v1/notifications/<id>/  (only your own: others are 404)"""
+
+    def patch(self, request, id):
+        note = get_object_or_404(request.user.notifications, id=id)
+        ser = NotificationSerializer(note, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        ser.save()
+        return Response(ser.data, status=s.HTTP_200_OK)
+
+    def delete(self, request, id):
+        get_object_or_404(request.user.notifications, id=id).delete()
+        return Response(status=s.HTTP_204_NO_CONTENT)
+
+
+class ConvertCurrency(AuthenticatedView):
+    """Day 3: GET /api/v1/rates/convert/?amount=35&from=USD&to=EUR  (the key stays on the server)"""
+
+    def get(self, request):
+        params = request.query_params
+        try:
+            amount = Decimal(params.get("amount", ""))
+        except InvalidOperation:
+            amount = None
+        if amount is None or not amount.is_finite():  # "abc", "NaN" and "Infinity" are not amounts
+            return Response({"amount": ["Enter a number."]}, status=s.HTTP_400_BAD_REQUEST)
+        source = params.get("from", "").upper()
+        target = params.get("to", request.user.home_currency).upper()
+        if len(source) != 3 or len(target) != 3:
+            return Response({"detail": "Use 3-letter currency codes like USD."}, status=s.HTTP_400_BAD_REQUEST)
+        try:
+            result = convert(amount, source, target)
+        except ExchangeRateError as error:
+            return Response({"detail": str(error)}, status=s.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response({"amount": str(amount), "from": source, "to": target, "result": str(result)},
+                        status=s.HTTP_200_OK)
+
 
 
 class ADebtRepayments(AuthenticatedView):

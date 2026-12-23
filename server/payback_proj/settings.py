@@ -59,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # Day 3: serves the admin's CSS in production
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -185,3 +186,33 @@ AUTH_COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "False").lower() == "true"
 
 # Where loaddata and the tests' `fixtures = [...]` look for JSON files.
 FIXTURE_DIRS = [BASE_DIR / "tests" / "fixtures"]
+
+
+# ---------------------------------------------------------------------------
+# Day 3: external APIs, static files and production security
+# ---------------------------------------------------------------------------
+
+# External API #1: ExchangeRate-API (server-side only; the key never reaches the browser)
+EXCHANGE_RATE_API_KEY = os.environ.get("EXCHANGE_RATE_API_KEY", "")
+EXCHANGE_RATE_CACHE_SECONDS = 60 * 60 * 6  # free plan rates update once a day; 6 hours is plenty
+
+# External API #2: Resend (email reminders)
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_FROM = os.environ.get("RESEND_FROM", "Payback <onboarding@resend.dev>")
+
+# WhiteNoise: compress static files and give them cache-friendly names
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+# Behind Nginx, Django sees plain HTTP. Nginx adds this header so Django knows
+# the browser actually used HTTPS.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# The admin's login form needs this in production, e.g. "https://payback-yourname.duckdns.org"
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+# The admin's own cookies follow the same rule as the JWT cookies
+SESSION_COOKIE_SECURE = AUTH_COOKIE_SECURE
+CSRF_COOKIE_SECURE = AUTH_COOKIE_SECURE

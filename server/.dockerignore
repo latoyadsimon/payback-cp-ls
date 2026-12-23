@@ -1,3 +1,15 @@
 .venv/
 __pycache__/
 db.sqlite3
+staticfiles/
+
+# Day 3: the Nginx image is built from the project root, so keep big and
+# secret things out of what Docker sends to the builder.
+.git
+.env
+**/.venv
+**/node_modules
+**/__pycache__
+server/staticfiles
+bones
+notes.txt

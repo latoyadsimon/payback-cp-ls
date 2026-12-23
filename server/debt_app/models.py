@@ -52,7 +52,8 @@ class Debt(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)  # used by the honesty rating
-
+    last_reminded_at = models.DateTimeField(null=True, blank=True)  # Day 3: lender's "Send Reminder" button
+    
     class Meta:
         ordering = ["due_date"]
         constraints = [
@@ -143,3 +144,31 @@ class Repayment(models.Model):
             raise ValidationError(
                 {"amount": f"That's more than the remaining balance of {self.debt.amount - already_paid}."}
             )
+            
+            
+class Notification(models.Model):
+    """
+    Day 3: one message in a user's in-app inbox (the bell icon).
+    Reminders always create one of these. An email is sent too when possible.
+    """
+
+    class Kind(models.TextChoices):
+        REQUEST = "request", "New debt to review"
+        DUE_SOON = "due_soon", "Due in 3 days"
+        DUE_TODAY = "due_today", "Due today"
+        OVERDUE = "overdue", "Overdue"
+        NUDGE = "nudge", "Reminder from the lender"
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    debt = models.ForeignKey(Debt, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    message = models.CharField(max_length=255)
+    is_read = models.BooleanField(default=False)
+    emailed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"[{self.kind}] to {self.user}: {self.message}"
