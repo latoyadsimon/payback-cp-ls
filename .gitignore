@@ -22,3 +22,7 @@ notes.txt
 notes.md
 bones/
 bones/
+
+# vite
+node_modules
+dist

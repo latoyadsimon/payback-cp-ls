@@ -56,9 +56,21 @@ services:
       - "443:443"
     volumes:
       - /etc/letsencrypt:/etc/letsencrypt:ro # certificates Certbot saved on the host (curriculum: Acquiring SSL)
+      - ./frontend/dist:/usr/share/nginx/html:ro # Day 4: the React build (curriculum: Docker Compose Full-Stack)
     depends_on:
       - backend
+      - frontend
     restart: unless-stopped
-
+  # Day 4: builds the React app into frontend/dist, which Nginx serves.
+  # Laptop: FRONTEND_COMMAND=watcher rebuilds on every save (curriculum: npm run watcher).
+  # EC2: FRONTEND_COMMAND=build builds once and stops.
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run ${FRONTEND_COMMAND:-build}"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules # the container keeps its own packages (Linux-Alpine builds)
+    restart: "no"
 volumes:
   payback_data:

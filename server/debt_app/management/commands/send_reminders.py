@@ -7,13 +7,23 @@ reminds the borrower:
   - on the due date              (due_today)
   - every 3 days while overdue   (overdue)
 Running it twice on the same day does not send duplicates.
+
+Day 4: it also handles repayments nobody has answered. On day 5 the person who has to
+confirm gets a warning; on day 7 Payback confirms the repayment for them. Disputed
+repayments are never confirmed automatically.
 """
+
+from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from debt_app.models import Debt, Notification
+from debt_app.models import Debt, Notification, Repayment
 from debt_app.notify import money, notify
+from debt_app.views import confirm_repayment
+
+WARN_AFTER = timedelta(days=5)
+CONFIRM_AFTER = timedelta(days=7)
 
 
 def reminder_for(debt, today):
@@ -29,10 +39,32 @@ def reminder_for(debt, today):
     return None
 
 
+def handle_unanswered_repayments(now):
+    """Day 4: returns (warned, confirmed) counts."""
+    warned = confirmed = 0
+    waiting = Repayment.objects.filter(status=Repayment.Status.PENDING).select_related(
+        "debt__lender", "debt__borrower", "recorded_by")
+    for repayment in waiting:
+        age = now - repayment.submitted_at
+        if age >= CONFIRM_AFTER:
+            confirm_repayment(repayment)  # by_user=None: Payback confirms it
+            confirmed += 1
+        elif age >= WARN_AFTER and not repayment.auto_confirm_warned:
+            debt = repayment.debt
+            notify(repayment.other_person, debt, Notification.Kind.AUTO_SOON,
+                   f"{repayment.recorded_by.display_name}'s repayment of {money(debt, repayment.amount)} for "
+                   f"\"{debt.reason}\" will be confirmed automatically in 2 days. Dispute it now if it's wrong.")
+            repayment.auto_confirm_warned = True
+            repayment.save(update_fields=["auto_confirm_warned"])
+            warned += 1
+    return warned, confirmed
+
+
 class Command(BaseCommand):
-    help = "Sends due-date reminders for confirmed debts (in-app + email)."
+    help = "Sends due-date reminders and auto-confirms repayments nobody answered (in-app + email)."
 
     def handle(self, *args, **options):
+        warned, confirmed = handle_unanswered_repayments(timezone.now())
         today = timezone.localdate()
         sent = 0
         for debt in Debt.objects.filter(status=Debt.Status.CONFIRMED).select_related("lender", "borrower"):
@@ -45,4 +77,5 @@ class Command(BaseCommand):
                 continue
             notify(debt.borrower, debt, kind, message)
             sent += 1
-        self.stdout.write(self.style.SUCCESS(f"Sent {sent} reminder(s) for {today}."))
+        self.stdout.write(self.style.SUCCESS(
+            f"Sent {sent} reminder(s) for {today}. Repayments: {warned} warned, {confirmed} auto-confirmed."))

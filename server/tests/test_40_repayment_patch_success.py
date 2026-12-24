@@ -1,11 +1,12 @@
 """
-User story: As a borrower, I want to fix the amount of a repayment I recorded so that a typo
-doesn't leave the balance wrong.
+User story: As a borrower, I want to fix the amount of a repayment I recorded, before it's
+confirmed, so that a typo doesn't leave the balance wrong.
 
 Jordan lends Sam $35.00 and Sam confirms it. Sam records "15.00", then sends a PATCH request to
-the endpoint named "a_repayment" with {"amount": "20.00"}.
+the endpoint named "a_repayment" with {"amount": "20.00"}. Jordan then confirms it.
 
-The endpoint must respond with 200, and the debt's remaining balance must now be "15.00".
+The endpoint must respond with 200 and status "pending", and after Jordan confirms, the debt's
+remaining balance must be "15.00".
 """
 
 from datetime import date, timedelta
@@ -46,6 +47,13 @@ def confirmed_debt(lender_client, borrower_client, borrower_tag, amount="35.00")
     return debt_id
 
 
+
+def confirm_latest_repayment(client, debt_id):
+    """Day 4: the OTHER person confirms the newest repayment on a debt."""
+    repayment_id = client.get(reverse("debt_repayments", args=[debt_id])).json()[0]["id"]
+    return client.patch(reverse("a_repayment", args=[repayment_id]), data={"status": "confirmed"}, format="json")
+
+
 class Test_repayment_patch_success(APITestCase):
     def test_040_repayment_patch_success(self):
         register(self.client)
@@ -58,4 +66,6 @@ class Test_repayment_patch_success(APITestCase):
         response = sam.patch(reverse("a_repayment", args=[repayment_id]), data={"amount": "20.00"}, format="json")
         with self.subTest():
             self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["status"], "pending")
+        confirm_latest_repayment(self.client, debt_id)
         self.assertEqual(sam.get(reverse("a_debt", args=[debt_id])).json()["remaining"], "15.00")

@@ -13,3 +13,6 @@ staticfiles/
 server/staticfiles
 bones
 notes.txt
+
+frontend/dist
+**/node_modules

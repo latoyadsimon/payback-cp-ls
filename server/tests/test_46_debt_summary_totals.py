@@ -2,7 +2,7 @@
 User story: As a user, I want the Dashboard to show what I owe, what I'm owed, and how many
 requests are waiting for me so that I know where I stand at a glance.
 
-Jordan lends Sam $35.00 (confirmed) and Sam pays back $15.00. Sam lends Jordan $10.00
+Jordan lends Sam $35.00 (confirmed) and Sam pays back $15.00 (Jordan confirms it). Sam lends Jordan $10.00
 (confirmed). Riley records a pending debt where Jordan is the borrower. Jordan then sends a GET
 request to "debt_summary".
 
@@ -48,6 +48,13 @@ def confirmed_debt(lender_client, borrower_client, borrower_tag, amount="35.00")
     return debt_id
 
 
+
+def confirm_latest_repayment(client, debt_id):
+    """Day 4: the OTHER person confirms the newest repayment on a debt."""
+    repayment_id = client.get(reverse("debt_repayments", args=[debt_id])).json()[0]["id"]
+    return client.patch(reverse("a_repayment", args=[repayment_id]), data={"status": "confirmed"}, format="json")
+
+
 class Test_debt_summary_totals(APITestCase):
     def test_046_debt_summary_totals(self):
         register(self.client)
@@ -57,6 +64,7 @@ class Test_debt_summary_totals(APITestCase):
         register(riley, "riley@fr.com", "riley")
         lent_id = confirmed_debt(self.client, sam, "sam")
         sam.post(reverse("debt_repayments", args=[lent_id]), data={"amount": "15.00"}, format="json")
+        confirm_latest_repayment(self.client, lent_id)
         confirmed_debt(sam, self.client, "jordan", amount="10.00")
         create_debt(riley, "jordan")
         response = self.client.get(reverse("debt_summary"))

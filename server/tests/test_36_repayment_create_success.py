@@ -1,12 +1,12 @@
 """
-User story: As a borrower, I want to record that I paid some money back so that my balance goes
-down for both of us.
+User story: As a borrower, I want to record that I paid some money back so that, once my friend
+confirms it, my balance goes down for both of us.
 
 Jordan lends Sam $35.00 and Sam confirms it. Sam sends a POST request to the endpoint named
-"debt_repayments" with {"amount": "15.00", "note": "Cash"}.
+"debt_repayments" with {"amount": "15.00", "note": "Cash"}, and Jordan confirms it.
 
-The endpoint must respond with 201 and the repayment's recorded_by must be "sam". A GET request
-to "a_debt" must then show a remaining balance of "20.00".
+The endpoint must respond with 201, recorded_by "sam" and status "pending". After Jordan
+confirms, a GET request to "a_debt" must show a remaining balance of "20.00".
 """
 
 from datetime import date, timedelta
@@ -47,6 +47,13 @@ def confirmed_debt(lender_client, borrower_client, borrower_tag, amount="35.00")
     return debt_id
 
 
+
+def confirm_latest_repayment(client, debt_id):
+    """Day 4: the OTHER person confirms the newest repayment on a debt."""
+    repayment_id = client.get(reverse("debt_repayments", args=[debt_id])).json()[0]["id"]
+    return client.patch(reverse("a_repayment", args=[repayment_id]), data={"status": "confirmed"}, format="json")
+
+
 class Test_repayment_create_success(APITestCase):
     def test_036_repayment_create_success(self):
         register(self.client)
@@ -59,4 +66,6 @@ class Test_repayment_create_success(APITestCase):
         with self.subTest():
             self.assertEqual(response.status_code, 201)
             self.assertEqual(response.json()["recorded_by"], "sam")
+            self.assertEqual(response.json()["status"], "pending")
+        confirm_latest_repayment(self.client, debt_id)
         self.assertEqual(self.client.get(reverse("a_debt", args=[debt_id])).json()["remaining"], "20.00")

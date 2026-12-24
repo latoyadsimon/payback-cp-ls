@@ -1,9 +1,10 @@
 """
-User story: As a borrower, I want each repayment I record to lower what I still owe so that
+User story: As a borrower, I want each confirmed repayment to lower what I still owe so that
 we both see the same balance.
 
-The test creates a confirmed $35.00 debt from "jordan" (lender) to "sam" (borrower), then Sam
-records a $15.00 repayment.
+The test creates a confirmed $35.00 debt from "jordan" (lender) to "sam" (borrower), then a
+$15.00 repayment that both of them agreed to (status "confirmed"). Day 4: only confirmed
+repayments count.
 
 The debt's total_repaid must be 15.00 and its remaining balance must be 20.00.
 """
@@ -40,7 +41,7 @@ class Test_repayment_lowers_remaining(TestCase):
         jordan = make_user("jordan@fr.com", "jordan")
         sam = make_user("sam@fr.com", "sam")
         debt = make_debt(jordan, sam, created_by=sam, status=Debt.Status.CONFIRMED)
-        Repayment.objects.create(debt=debt, recorded_by=sam, amount=Decimal("15.00"))
+        Repayment.objects.create(debt=debt, recorded_by=sam, amount=Decimal("15.00"), status=Repayment.Status.CONFIRMED)
         with self.subTest():
             self.assertEqual(debt.total_repaid, Decimal("15.00"))
         self.assertEqual(debt.remaining, Decimal("20.00"))

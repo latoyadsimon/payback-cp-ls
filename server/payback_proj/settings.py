@@ -21,6 +21,7 @@ into the container from the .env file (env_file: .env).
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -112,6 +113,14 @@ CACHES = {
         "LOCATION": os.environ.get("REDIS_URL", "redis://redis:6379/0"),
     }
 }
+
+
+# Day 4: while tests run ("manage.py test"), use a throwaway in-memory cache, so
+# the fake exchange rates in tests 47-51 never land in your real Redis.
+if "test" in sys.argv:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+
 
 
 # Password validation
@@ -216,3 +225,12 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS"
 # The admin's own cookies follow the same rule as the JWT cookies
 SESSION_COOKIE_SECURE = AUTH_COOKIE_SECURE
 CSRF_COOKIE_SECURE = AUTH_COOKIE_SECURE
+
+
+
+# Day 4: tests must never call the real internet. Blank the API keys while testing;
+# the tests that need a key give themselves a fake one with @override_settings and
+# mock the request (tests 47, 49-51, 61).
+if "test" in sys.argv:
+    RESEND_API_KEY = ""
+    EXCHANGE_RATE_API_KEY = ""

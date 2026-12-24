@@ -1,12 +1,11 @@
 """
-User story: As a borrower, if I recorded a payment by mistake I want to remove it so that the
-debt goes back to what I really owe.
+User story: As a lender, I want only ME to confirm a repayment the borrower recorded so that
+the borrower can't approve their own payment.
 
-Jordan lends Sam $35.00, Sam confirms it and records "35.00" (the debt becomes PAID). Sam then
-sends a DELETE request to "a_repayment".
+Jordan lends Sam $35.00 and Sam accepts it. Sam records "15.00", then SAM sends a PATCH request
+to "a_repayment" with {"status": "confirmed"}.
 
-The endpoint must respond with 204. The debt must go back to "confirmed", with paid_at empty and
-remaining "35.00".
+The endpoint must respond with 403, and the repayment must still be "pending".
 """
 
 from datetime import date, timedelta
@@ -47,19 +46,24 @@ def confirmed_debt(lender_client, borrower_client, borrower_tag, amount="35.00")
     return debt_id
 
 
-class Test_repayment_delete_reopens_debt(APITestCase):
-    def test_041_repayment_delete_reopens_debt(self):
-        register(self.client)
-        sam = APIClient()
-        register(sam, "sam@fr.com", "sam")
-        debt_id = confirmed_debt(self.client, sam, "sam")
-        repayment_id = sam.post(
-            reverse("debt_repayments", args=[debt_id]), data={"amount": "35.00"}, format="json"
-        ).json()["id"]
-        response = sam.delete(reverse("a_repayment", args=[repayment_id]))
-        debt = sam.get(reverse("a_debt", args=[debt_id])).json()
+def record_repayment(client, debt_id, amount="15.00"):
+    """Records a repayment through the API. Returns its id."""
+    return client.post(reverse("debt_repayments", args=[debt_id]), data={"amount": amount}, format="json").json()["id"]
+
+
+def jordan_and_sam(test):
+    """Jordan (test.client) lends Sam $35.00 and Sam accepts it. Returns (sam_client, debt_id)."""
+    register(test.client)
+    sam = APIClient()
+    register(sam, "sam@fr.com", "sam")
+    return sam, confirmed_debt(test.client, sam, "sam")
+
+
+class Test_repayment_confirm_fail_by_recorder(APITestCase):
+    def test_067_repayment_confirm_fail_by_recorder(self):
+        sam, debt_id = jordan_and_sam(self)
+        repayment_id = record_repayment(sam, debt_id)
+        response = sam.patch(reverse("a_repayment", args=[repayment_id]), data={"status": "confirmed"}, format="json")
         with self.subTest():
-            self.assertEqual(response.status_code, 204)
-            self.assertEqual(debt["status"], "confirmed")
-            self.assertIsNone(debt["paid_at"])
-        self.assertEqual(debt["remaining"], "35.00")
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(sam.get(reverse("a_repayment", args=[repayment_id])).json()["status"], "pending")

@@ -6,7 +6,7 @@ from rest_framework import serializers
 from debt_app.honesty import honesty_for
 from user_app.models import AppUser, Block
 
-from .models import Debt, Notification, Repayment
+from .models import Debt, DebtEvent, Notification, Repayment
 
 
 def django_errors_to_drf(error):
@@ -21,8 +21,14 @@ class RepaymentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Repayment
-        fields = ["id", "debt", "amount", "method", "paid_on", "note", "recorded_by", "created_at"]
-        read_only_fields = ["debt", "method", "created_at"]
+        fields = ["id", "debt", "amount", "method", "paid_on", "note", "recorded_by", "created_at", "status", "dispute_note", "confirmed_at", "submitted_at"]
+        # Day 4: status changes only through the confirm/dispute rules in the view.
+        read_only_fields = ["debt", "method", "created_at", "status", "dispute_note", "confirmed_at", "submitted_at"]
+
+    def validate_paid_on(self, value):
+        if value > date.today():
+            raise serializers.ValidationError("A repayment can't be dated in the future.")
+        return value
 
     def validate(self, attrs):
         # Reuse the rules written in Repayment.clean() (confirmed debt, no overpaying).
@@ -39,6 +45,19 @@ class RepaymentSerializer(serializers.ModelSerializer):
         return attrs
 
 
+
+class DebtEventSerializer(serializers.ModelSerializer):
+    """Day 4: one line of a debt's history."""
+
+    actor = serializers.CharField(source="actor.tag", read_only=True, default=None)
+
+    class Meta:
+        model = DebtEvent
+        fields = ["id", "actor", "message", "created_at"]
+
+
+
+
 class DebtSerializer(serializers.ModelSerializer):
     # ---- read-only: shown in every response ----
     lender = serializers.CharField(source="lender.tag", read_only=True)
@@ -50,6 +69,9 @@ class DebtSerializer(serializers.ModelSerializer):
     remaining = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     is_overdue = serializers.BooleanField(read_only=True)
     repayments = RepaymentSerializer(many=True, read_only=True)
+    total_pending = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)  # Day 4
+    history = DebtEventSerializer(source="events", many=True, read_only=True)  # Day 4
+
 
     # ---- write-only: only used when CREATING a debt ----
     friend_tag = serializers.CharField(write_only=True, required=False)
@@ -68,6 +90,16 @@ class DebtSerializer(serializers.ModelSerializer):
 
 
 
+    # class Meta:
+    #     model = Debt
+    #     fields = [
+    #         "id", "lender", "borrower", "created_by", "my_role", "other_person",
+    #         "amount", "currency", "reason", "due_date", "status",
+    #         "total_repaid", "remaining", "is_overdue",
+    #         "confirmed_at", "paid_at", "created_at", "last_reminded_at", "repayments",
+    #         "friend_tag", "i_am",
+    #     ]
+    #     read_only_fields = ["status", "confirmed_at", "paid_at", "created_at", "last_reminded_at"]
     class Meta:
         model = Debt
         fields = [
@@ -75,10 +107,10 @@ class DebtSerializer(serializers.ModelSerializer):
             "amount", "currency", "reason", "due_date", "status",
             "total_repaid", "remaining", "is_overdue",
             "confirmed_at", "paid_at", "created_at", "last_reminded_at", "repayments",
+            "total_pending", "dispute_note", "history",
             "friend_tag", "i_am",
         ]
-        read_only_fields = ["status", "confirmed_at", "paid_at", "created_at", "last_reminded_at"]
-
+        read_only_fields = ["status", "confirmed_at", "paid_at", "created_at", "last_reminded_at", "dispute_note"]
 
 
     def _me(self):
