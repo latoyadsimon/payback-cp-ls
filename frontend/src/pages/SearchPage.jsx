@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import Avatar from "../components/Avatar";
+import EmptyState from "../components/EmptyState";
 import FieldError from "../components/FieldError";
 import HonestyBadge from "../components/HonestyBadge";
-import { buttonPrimary, card, heading, input, label } from "../components/ui";
+import { buttonPrimary, buttonSecondary, card, heading, input, label, textButton, textButtonDanger } from "../components/ui";
 import { useConfirm } from "../hooks/useConfirm";
 import { api, readErrors } from "../utilities";
 
@@ -56,23 +57,28 @@ export default function SearchPage() {
           <input id="tag" value={tag} onChange={(event) => setTag(event.target.value)} placeholder="@sam"
             className={input} aria-describedby="tag-error" />
           <FieldError errors={errors} name="tag" />
+          <FieldError errors={errors} name="detail" />
         </div>
         <button className={buttonPrimary}>Search</button>
       </form>
 
       {message && <p role="status" className="mt-4 font-semibold text-lime">{message}</p>}
-      {people && people.length === 0 && <p className="mt-6 text-sticker/70">No one found with that tag.</p>}
+      {people && people.length === 0 && (
+        <div className="mt-6">
+          <EmptyState doodle="search" title="No one found with that tag.">Check the spelling, or ask your friend for their exact @tag.</EmptyState>
+        </div>
+      )}
       <ul className="mt-6 space-y-3">
         {people?.map((person) => (
           <li key={person.tag} className={`${card} flex flex-wrap items-center gap-4`}>
             <Avatar tag={person.tag} size={48} />
             <div className="flex-1">
-              <p className="font-semibold">{person.display_name} <span className="font-normal text-gray-500">@{person.tag}</span></p>
+              <p className="font-semibold">{person.display_name} <span className="font-normal text-asphalt/70">@{person.tag}</span></p>
               <HonestyBadge honesty={person.honesty} />
             </div>
-            <Link to={`/debts/new?friend=${person.tag}`} className={buttonPrimary}>Record a debt</Link>
-            <button onClick={() => limit(person, "pause")} className="text-sm font-semibold underline">Pause</button>
-            <button onClick={() => limit(person, "block")} className="text-sm font-semibold text-coral underline">Block</button>
+            <Link to={`/debts/new?friend=${person.tag}`} className={buttonSecondary}>Record a debt</Link>
+            <button onClick={() => limit(person, "pause")} className={textButton}>Pause</button>
+            <button onClick={() => limit(person, "block")} className={textButtonDanger}>Block</button>
           </li>
         ))}
       </ul>

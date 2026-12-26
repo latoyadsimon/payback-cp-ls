@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Payback</title>
+  <rect width="64" height="64" rx="14" fill="#141414"/>
+  <!-- A hand-drawn P, as paths so it doesn't depend on a font being installed -->
+  <g fill="none" stroke="#c6f432" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 15 21 50M15 18C32 8 52 11 50 24 48 35 36 38 24 37" stroke-width="9"/>
+    <path d="M42 35V46" stroke-width="4.5"/>
+  </g>
+</svg>

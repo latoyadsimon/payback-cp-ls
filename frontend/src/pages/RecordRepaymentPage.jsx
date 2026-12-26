@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import FieldError from "../components/FieldError";
+import Spinner from "../components/Spinner";
 import { buttonPrimary, buttonSecondary, card, heading, input, label } from "../components/ui";
 import { useConfirm } from "../hooks/useConfirm";
 import { api, formatDate, formatMoney, readErrors, todayISO } from "../utilities";
@@ -10,6 +11,7 @@ export default function RecordRepaymentPage() {
   const navigate = useNavigate();
   const [debt, setDebt] = useState(null);
   const [form, setForm] = useState({ amount: "", paid_on: todayISO(), note: "" });
+  const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
@@ -20,7 +22,7 @@ export default function RecordRepaymentPage() {
       // Default: everything that isn't already recorded (confirmed or waiting).
       const open = Number(response.data.remaining) - Number(response.data.total_pending);
       setForm((current) => ({ ...current, amount: open.toFixed(2) }));
-    });
+    }).catch(() => setLoadError("Couldn't load this debt. Try refreshing the page."));
   }, [id]);
 
   function handleChange(event) {
@@ -50,7 +52,8 @@ export default function RecordRepaymentPage() {
     }
   }
 
-  if (!debt) return <p>Loading…</p>;
+  if (loadError) return <p role="alert" className="text-coral">{loadError}</p>;
+  if (!debt) return <Spinner />;
 
   // Day 4: either person can record a repayment; the other one confirms it.
   const iAmBorrower = debt.my_role === "borrower";
@@ -83,14 +86,15 @@ export default function RecordRepaymentPage() {
         <div>
           <label htmlFor="paid_on" className={label}>Paid on</label>
           <input id="paid_on" name="paid_on" type="date" max={todayISO()} value={form.paid_on}
-            onChange={handleChange} className={input} />
+            onChange={handleChange} className={input} aria-describedby="paid_on-error" />
           <FieldError errors={errors} name="paid_on" />
         </div>
         <div>
           <label htmlFor="note" className={label}>Payment reference (optional)</label>
           <input id="note" name="note" maxLength={200} value={form.note} onChange={handleChange}
-            placeholder="Zelle, Dec 20, ref 4821" className={input} aria-describedby="note-help" />
-          <p id="note-help" className="mt-1 text-sm text-sticker/70">Something @{other} can check, so they can confirm it quickly.</p>
+            placeholder="Zelle, Dec 20, ref 4821" className={input} aria-describedby="note-help note-error" />
+          <p id="note-help" className="mt-1 text-sm text-asphalt/70">Something @{other} can check, so they can confirm it quickly.</p>
+          <FieldError errors={errors} name="note" />
         </div>
         <div className="flex gap-3">
           <button type="submit" disabled={saving} className={buttonPrimary}>{saving ? "Saving…" : "Record repayment"}</button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { buttonDanger, buttonPrimary, buttonSecondary } from "./ui";
+import { buttonDanger, buttonPrimary, buttonSecondary, card } from "./ui";
 
 // Day 4: the pop-up itself. Pages don't use it directly: they call useConfirm() (hooks/useConfirm.jsx).
 export default function ConfirmDialog({ request, onAnswer }) {
@@ -23,7 +23,7 @@ export default function ConfirmDialog({ request, onAnswer }) {
         event.preventDefault();
         onAnswer(false);
       }}
-      className="m-auto max-w-md rounded-xl bg-sticker p-6 text-asphalt shadow-xl backdrop:bg-asphalt/80"
+      className={`${card} m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-asphalt/80`}
     >
       {request && (
         <>

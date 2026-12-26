@@ -3,7 +3,8 @@ import { useNavigate, useOutletContext, useParams, useSearchParams } from "react
 import Avatar from "../components/Avatar";
 import FieldError from "../components/FieldError";
 import HonestyBadge from "../components/HonestyBadge";
-import { buttonPrimary, buttonSecondary, card, heading, input, label } from "../components/ui";
+import Spinner from "../components/Spinner";
+import { buttonPrimary, buttonSecondary, card, focusRing, heading, input, label } from "../components/ui";
 import { useConfirm } from "../hooks/useConfirm";
 import { api, CURRENCIES, formatDate, formatMoney, readErrors, todayISO } from "../utilities";
 
@@ -22,6 +23,8 @@ export default function DebtFormPage() {
     reason: "",
     due_date: "",
   });
+  const [loadedId, setLoadedId] = useState(null); // edit mode: which debt the form is filled with
+  const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
@@ -41,7 +44,8 @@ export default function DebtFormPage() {
         reason: data.reason,
         due_date: data.due_date,
       }));
-    });
+      setLoadedId(id);
+    }).catch(() => setLoadError("Couldn't load this debt. Try refreshing the page."));
   }, [id, isEdit]);
 
   // Friend search: after they stop typing for 300 ms, look up matching @tags.
@@ -121,6 +125,9 @@ export default function DebtFormPage() {
     }
   }
 
+  if (isEdit && loadError) return <p role="alert" className="text-coral">{loadError}</p>;
+  if (isEdit && loadedId !== id) return <Spinner />;
+
   return (
     <section>
       {confirmDialog}
@@ -135,13 +142,13 @@ export default function DebtFormPage() {
             disabled={isEdit} autoComplete="off" placeholder="@sam" className={input} aria-describedby="friend_tag-error" />
           <FieldError errors={errors} name="friend_tag" />
           {visibleSuggestions.length > 0 && (
-            <ul className="mt-2 divide-y rounded-lg border" aria-label="Matching people">
+            <ul className="mt-2 divide-y divide-asphalt/20 rounded-lg border border-asphalt/20" aria-label="Matching people">
               {visibleSuggestions.map((person) => (
                 <li key={person.tag}>
                   <button type="button" onClick={() => setForm({ ...form, friend_tag: person.tag })}
-                    className="flex w-full items-center gap-3 p-2 text-left hover:bg-gray-100">
+                    className={`flex w-full items-center gap-3 p-2 text-left hover:bg-asphalt/5 ${focusRing}`}>
                     <Avatar tag={person.tag} size={32} />
-                    <span className="flex-1">{person.display_name} <span className="text-gray-500">@{person.tag}</span></span>
+                    <span className="flex-1">{person.display_name} <span className="text-asphalt/70">@{person.tag}</span></span>
                     <HonestyBadge honesty={person.honesty} />
                   </button>
                 </li>
@@ -153,12 +160,12 @@ export default function DebtFormPage() {
         <fieldset disabled={isEdit}>
           <legend className={label}>In this debt I am the…</legend>
           <div className="mt-1 flex gap-6">
-            <label className="flex items-center gap-2">
-              <input type="radio" name="i_am" value="lender" checked={form.i_am === "lender"} onChange={handleChange} />
+            <label htmlFor="i_am_lender" className="flex items-center gap-2">
+              <input id="i_am_lender" type="radio" name="i_am" value="lender" checked={form.i_am === "lender"} onChange={handleChange} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape" />
               Lender (they owe me)
             </label>
-            <label className="flex items-center gap-2">
-              <input type="radio" name="i_am" value="borrower" checked={form.i_am === "borrower"} onChange={handleChange} />
+            <label htmlFor="i_am_borrower" className="flex items-center gap-2">
+              <input id="i_am_borrower" type="radio" name="i_am" value="borrower" checked={form.i_am === "borrower"} onChange={handleChange} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grape" />
               Borrower (I owe them)
             </label>
           </div>
@@ -172,12 +179,12 @@ export default function DebtFormPage() {
               value={form.amount} onChange={handleChange} className={`${input} money`} aria-describedby="amount-error" />
             <FieldError errors={errors} name="amount" />
             {needsConversion && converted && (
-              <p className="mt-1 text-sm text-gray-600">≈ {formatMoney(converted, user.home_currency)} at today's rate</p>
+              <p className="money mt-1 text-sm text-asphalt/70">≈ {formatMoney(converted, user.home_currency)} at today's rate</p>
             )}
           </div>
           <div>
             <label htmlFor="currency" className={label}>Currency</label>
-            <select id="currency" name="currency" value={form.currency} onChange={handleChange} className={input}>
+            <select id="currency" name="currency" value={form.currency} onChange={handleChange} className={input} aria-describedby="currency-error">
               {CURRENCIES.map((code) => <option key={code}>{code}</option>)}
             </select>
             <FieldError errors={errors} name="currency" />
@@ -199,7 +206,7 @@ export default function DebtFormPage() {
         </div>
 
         {!isEdit && (
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-asphalt/70">
             Your friend gets a request to confirm this. It stays <strong>pending</strong> until they accept.
           </p>
         )}

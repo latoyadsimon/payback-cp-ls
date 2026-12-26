@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import DebtCard from "../components/DebtCard";
-import { buttonPrimary, heading } from "../components/ui";
+import EmptyState from "../components/EmptyState";
+import Spinner from "../components/Spinner";
+import { buttonPrimary, focusRing, heading } from "../components/ui";
 import { api } from "../utilities";
 
 const STATUSES = ["", "pending", "confirmed", "paid", "disputed", "declined"];
@@ -47,16 +49,16 @@ export default function DebtListPage({ role }) {
             key={value || "all"}
             onClick={() => setSearchParams(value ? { status: value } : {})}
             aria-pressed={status === value}
-            className={`rounded-full px-3 py-1 text-sm font-semibold capitalize ${
-              status === value ? "bg-lime text-asphalt" : "border border-white/30"
+            className={`rounded-full px-3 py-1 text-sm font-semibold capitalize focus:outline-none focus-visible:ring-2 focus-visible:ring-grape focus-visible:ring-offset-2 focus-visible:ring-offset-asphalt ${
+              status === value ? "bg-grape text-asphalt" : "border border-sticker/30"
             }`}
           >
             {value || "all"}
           </button>
         ))}
-        <label className="ml-auto text-sm">
+        <label htmlFor="sort_by" className="ml-auto text-sm">
           Sort by{" "}
-          <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="rounded bg-sticker px-2 py-1 text-asphalt">
+          <select id="sort_by" value={sortBy} onChange={(event) => setSortBy(event.target.value)} className={`bg-sticker px-2 py-1 text-asphalt ${focusRing}`}>
             <option value="due_date">Due date</option>
             <option value="remaining">Balance</option>
           </select>
@@ -64,8 +66,16 @@ export default function DebtListPage({ role }) {
       </div>
 
       {error && <p role="alert" className="text-coral">{error}</p>}
-      {!debts && !error && <p>Loading…</p>}
-      {debts && sorted.length === 0 && <p className="text-sticker/70">Nothing here yet.</p>}
+      {!debts && !error && <Spinner />}
+      {debts && sorted.length === 0 && (status ? (
+        <EmptyState doodle="can" title="Nothing here yet." to={role === "owe" ? "/debts/owed" : "/debts/lent"} action="Show all debts">
+          No {status} debts right now.
+        </EmptyState>
+      ) : (
+        <EmptyState doodle="can" title="Nothing here yet." to="/debts/new" action="Add a Debt">
+          {role === "owe" ? "You don't owe anyone." : "Nobody owes you."}
+        </EmptyState>
+      ))}
       <div className="space-y-3">
         {sorted.map((debt) => <DebtCard key={debt.id} debt={debt} />)}
       </div>

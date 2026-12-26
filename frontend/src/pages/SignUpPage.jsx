@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router";
 import FieldError from "../components/FieldError";
-import { buttonPrimary, card, heading, input, label } from "../components/ui";
+import { buttonPrimary, card, focusRing, heading, input, label } from "../components/ui";
 import { readErrors, userSignUp } from "../utilities";
 
 export default function SignUpPage() {
@@ -51,8 +51,8 @@ export default function SignUpPage() {
         <div>
           <label htmlFor="tag" className={label}>Your @tag (how friends find you)</label>
           <input id="tag" name="tag" placeholder="e.g. latoya_s" required
-            value={form.tag} onChange={handleChange} className={input} aria-describedby="tag-error" />
-          <p className="mt-1 text-xs text-gray-500">3–20 lowercase letters, numbers or _</p>
+            value={form.tag} onChange={handleChange} className={input} aria-describedby="tag-help tag-error" />
+          <p id="tag-help" className="mt-1 text-xs text-asphalt/70">3–20 lowercase letters, numbers or _</p>
           <FieldError errors={errors} name="tag" />
         </div>
         <div>
@@ -65,7 +65,7 @@ export default function SignUpPage() {
           {saving ? "Creating…" : "Create account"}
         </button>
         <p className="text-sm">
-          Already have an account? <Link to="/login" className="font-semibold underline">Log in</Link>
+          Already have an account? <Link to="/login" className={`font-semibold underline ${focusRing}`}>Log in</Link>
         </p>
       </form>
     </section>

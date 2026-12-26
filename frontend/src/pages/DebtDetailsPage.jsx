@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import Avatar from "../components/Avatar";
 import DisputeForm from "../components/DisputeForm";
+import EmptyState from "../components/EmptyState";
 import HonestyBadge from "../components/HonestyBadge";
+import Spinner from "../components/Spinner";
 import StatusBadge from "../components/StatusBadge";
-import { buttonDanger, buttonPrimary, buttonSecondary, card, input } from "../components/ui";
+import { buttonDanger, buttonPrimary, buttonSecondary, card, focusRing, input, textButton } from "../components/ui";
 import { useConfirm } from "../hooks/useConfirm";
 import { api, formatDate, formatMoney, readErrors } from "../utilities";
 
@@ -77,9 +79,10 @@ export default function DebtDetailsPage() {
   }
 
   if (error === "not-found") {
-    return <p>This debt doesn't exist, or it isn't yours. <Link to="/dashboard" className="underline">Back home</Link></p>;
+    return <p>This debt doesn't exist, or it isn't yours. <Link to="/dashboard" className={`underline ${focusRing}`}>Back home</Link></p>;
   }
-  if (!debt) return <p>{error || "Loading…"}</p>;
+  if (error && !debt) return <p role="alert" className="text-coral">{error}</p>;
+  if (!debt) return <Spinner />;
 
   const other = debt.other_person;
   const iCreatedIt = debt.created_by === user.tag;
@@ -95,23 +98,23 @@ export default function DebtDetailsPage() {
         <div className="flex items-center gap-4">
           <Avatar tag={other.tag} size={56} />
           <div className="flex-1">
-            <p className="text-lg font-semibold">{other.display_name} <span className="font-normal text-gray-500">@{other.tag}</span></p>
+            <p className="text-lg font-semibold">{other.display_name} <span className="font-normal text-asphalt/70">@{other.tag}</span></p>
             {other.honesty && <HonestyBadge honesty={other.honesty} />}
           </div>
           <StatusBadge status={debt.status} overdue={debt.is_overdue} />
         </div>
 
-        <p className="mt-4 text-sm text-gray-600">{iAmBorrower ? "You borrowed" : "You lent"}</p>
+        <p className="mt-4 text-sm text-asphalt/70">{iAmBorrower ? "You borrowed" : "You lent"}</p>
         <p className="money text-4xl font-bold">{formatMoney(debt.amount, debt.currency)}</p>
         <p className="mt-1">{debt.reason}</p>
 
         <dl className="mt-4 grid grid-cols-3 gap-4 text-sm">
-          <div><dt className="text-gray-500">Repaid</dt><dd className="money font-semibold">{formatMoney(debt.total_repaid, debt.currency)}</dd></div>
-          <div><dt className="text-gray-500">Remaining</dt><dd className="money font-semibold">{formatMoney(debt.remaining, debt.currency)}</dd></div>
-          <div><dt className="text-gray-500">Due</dt><dd className="font-semibold">{formatDate(debt.due_date)}</dd></div>
+          <div><dt className="text-asphalt/70">Repaid</dt><dd className="money font-semibold">{formatMoney(debt.total_repaid, debt.currency)}</dd></div>
+          <div><dt className="text-asphalt/70">Remaining</dt><dd className="money font-semibold">{formatMoney(debt.remaining, debt.currency)}</dd></div>
+          <div><dt className="text-asphalt/70">Due</dt><dd className="font-semibold">{formatDate(debt.due_date)}</dd></div>
         </dl>
         {Number(debt.total_pending) > 0 && (
-          <p className="mt-3 text-sm text-gray-600">
+          <p className="mt-3 text-sm text-asphalt/70">
             <span className="money font-semibold">{formatMoney(debt.total_pending, debt.currency)}</span> more is
             waiting to be confirmed. It counts once both of you agree.
           </p>
@@ -201,14 +204,17 @@ export default function DebtDetailsPage() {
       <div>
         <h2 className="mb-3 text-xl font-bold">Repayments</h2>
         {debt.repayments.length === 0 ? (
-          <p className="text-sticker/70">No repayments recorded yet.</p>
+          <EmptyState doodle="coin" title="No repayments yet"
+            {...(canRecord && { to: `/debts/${id}/repay`, action: iAmBorrower ? "Record a repayment" : "Record money you received" })}>
+            {canRecord ? "Has some of it been paid back?" : "They'll show up here once there are some."}
+          </EmptyState>
         ) : (
           <ul className="space-y-2">
             {debt.repayments.map((repayment) => {
               const mine = repayment.recorded_by === user.tag;
               const open = repayment.status !== "confirmed"; // pending or disputed: not settled yet
               return (
-                <li key={repayment.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-white/5 p-3">
+                <li key={repayment.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-sticker/5 p-3">
                   <span className="flex-1">
                     {formatDate(repayment.paid_on)} · <span className="money font-semibold">{formatMoney(repayment.amount, debt.currency)}</span>
                     {repayment.note && <span className="text-sticker/70"> · {repayment.note}</span>}
@@ -229,7 +235,7 @@ export default function DebtDetailsPage() {
                   {/* The other person: confirm, or dispute (a disputed one can still be confirmed later) */}
                   {!mine && open && (
                     <>
-                      <button className="text-sm font-semibold text-lime underline"
+                      <button className={`text-lime ${textButton}`}
                         onClick={() => act({
                           title: "Confirm this repayment?",
                           message: `You confirm you received ${repaymentMoney(repayment)} from @${repayment.recorded_by}. It will count toward the balance and can't be changed afterwards.`,
@@ -238,7 +244,7 @@ export default function DebtDetailsPage() {
                         {repayment.status === "disputed" ? "Confirm after all" : "Confirm"}
                       </button>
                       {repayment.status === "pending" && (
-                        <button className="text-sm font-semibold text-coral underline" onClick={() => setDisputing(repayment.id)}>Dispute</button>
+                        <button className={`text-coral ${textButton}`} onClick={() => setDisputing(repayment.id)}>Dispute</button>
                       )}
                     </>
                   )}
@@ -267,15 +273,15 @@ export default function DebtDetailsPage() {
                       <label className="sr-only" htmlFor={`amount-${repayment.id}`}>New amount</label>
                       <input id={`amount-${repayment.id}`} type="number" step="0.01" min="0.01" value={editing.amount}
                         onChange={(event) => setEditing({ ...editing, amount: event.target.value })} className={`${input} mt-0 w-28`} />
-                      <button className="text-sm font-semibold text-lime">Save</button>
-                      <button type="button" className="text-sm" onClick={() => setEditing(null)}>Cancel</button>
+                      <button className={`text-sm font-semibold text-lime ${focusRing}`}>Save</button>
+                      <button type="button" className={`text-sm ${focusRing}`} onClick={() => setEditing(null)}>Cancel</button>
                     </form>
                   ) : (
                     <>
-                      <button className="text-sm font-semibold underline" onClick={() => setEditing({ id: repayment.id, amount: repayment.amount })}>
+                      <button className={textButton} onClick={() => setEditing({ id: repayment.id, amount: repayment.amount })}>
                         {repayment.status === "disputed" ? "Fix it" : "Edit"}
                       </button>
-                      <button className="text-sm font-semibold text-coral underline" onClick={() => act({
+                      <button className={`text-coral ${textButton}`} onClick={() => act({
                         title: "Withdraw this repayment?",
                         message: `The ${repaymentMoney(repayment)} record is removed (the History keeps a note that you withdrew it).`,
                         confirmLabel: "Yes, withdraw",
@@ -293,7 +299,7 @@ export default function DebtDetailsPage() {
       {/* ---- History: every step, oldest first. Nothing is ever erased. ---- */}
       <div>
         <h2 className="mb-3 text-xl font-bold">History</h2>
-        <ol className="space-y-1 border-l-2 border-white/20 pl-4 text-sm">
+        <ol className="space-y-1 border-l-2 border-sticker/20 pl-4 text-sm">
           {debt.history.map((event) => (
             <li key={event.id}>
               <span className="text-sticker/70">{formatDate(event.created_at)} · </span>{event.message}
