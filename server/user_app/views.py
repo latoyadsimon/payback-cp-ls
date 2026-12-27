@@ -89,6 +89,22 @@ class Refresh(PublicView):
         return set_auth_cookies(response, jwt["access"], jwt["refresh"])
 
 
+
+class DemoLogIn(PublicView):
+    """
+    Day 5: POST /api/v1/auth/demo/  ->  the "Try the demo" button.
+    Logs the visitor in as the shared demo account, with no password to share.
+    """
+
+    def post(self, request):
+        from debt_app.demo import DEMO_TAG, reset_demo  # imported here: debt_app needs user_app first
+
+        user = AppUser.objects.filter(tag=DEMO_TAG, is_demo=True).first() or reset_demo()
+        access, refresh = tokens_for(user)
+        response = Response({"user": AppUserSerializer(user).data}, status=s.HTTP_200_OK)
+        return set_auth_cookies(response, access, refresh)
+
+
 class LogOut(AuthenticatedView):
     def post(self, request):
         raw_refresh = request.COOKIES.get("refresh")
@@ -109,6 +125,13 @@ class Me(AuthenticatedView):
         return Response(AppUserSerializer(request.user).data, status=s.HTTP_200_OK)
 
     def patch(self, request):
+        # Day 5: everyone shares the demo account, so nobody may lock the others out of it.
+        changes_login = "password" in request.data or request.data.get("email", request.user.email) != request.user.email
+        if request.user.is_demo and changes_login:
+            return Response(
+                {"detail": "The demo account's email and password can't be changed. Sign up for your own account."},
+                status=s.HTTP_400_BAD_REQUEST,
+            )
         ser = AppUserSerializer(request.user, data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
         ser.save()
@@ -126,8 +149,10 @@ class SearchUsers(AuthenticatedView):
                 status=s.HTTP_400_BAD_REQUEST,
             )
         people = (
-            AppUser.objects.filter(tag__startswith=tag, is_active=True)
-            .exclude(id=request.user.id)
+            # AppUser.objects.filter(tag__startswith=tag, is_active=True)
+            # .exclude(id=request.user.id)
+            # Day 5: demo users only find demo users, real users only find real users.
+            AppUser.objects.filter(tag__startswith=tag, is_active=True, is_demo=request.user.is_demo)
             # Hide anyone who BLOCKED me (pause does not hide them).
             .exclude(Q(blocks_made__blocked=request.user) & Q(blocks_made__level=Block.Level.BLOCK))
             .order_by("tag")[:10]

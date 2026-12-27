@@ -29,10 +29,14 @@ export default function DebtListPage({ role }) {
     };
   }, [role, status]);
 
+
+
+  // Day 5: compare balances in MY currency, so €50 and $50 sort fairly.
+  const balance = (debt) => Number(debt.in_my_currency?.available ? debt.in_my_currency.remaining : debt.remaining);
   // Sorting happens in the browser; the API already sends them by due date.
   const sorted = debts
     ? [...debts].sort((a, b) =>
-        sortBy === "remaining" ? Number(b.remaining) - Number(a.remaining) : a.due_date.localeCompare(b.due_date)
+        sortBy === "remaining" ? balance(b) - balance(a) : a.due_date.localeCompare(b.due_date)
       )
     : [];
 

@@ -54,6 +54,11 @@ class Debt(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)  # used by the honesty rating
     last_reminded_at = models.DateTimeField(null=True, blank=True)  # Day 3: lender's "Send Reminder" button
     dispute_note = models.CharField(max_length=200, blank=True)  # Day 4: why the other person disputed it
+    # Day 5: the exchange rates on the day it was accepted, from `currency` to each person's
+    # home currency, e.g. {"USD": "1.082100"}. Only for showing; the debt stays in `currency`.
+    accepted_rates = models.JSONField(default=dict, blank=True)
+    
+    
     
     
     class Meta:
@@ -191,6 +196,9 @@ class Notification(models.Model):
         DISPUTED = "disputed", "Disputed"
         FIXED = "fixed", "Changed after a dispute"
         AUTO_SOON = "auto_soon", "Confirms automatically soon"
+        # Day 5: the person who recorded a debt hears back either way
+        ACCEPTED = "accepted", "Request accepted"
+        DECLINED = "declined", "Request declined"
 
 
 

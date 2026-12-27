@@ -28,6 +28,10 @@ export default function SettingsPage() {
     setMessage("");
     const changes = { ...form };
     if (!changes.password) delete changes.password; // blank = keep the current password
+    if (user.is_demo) {
+      delete changes.email; // Day 5: the shared demo's login can't change
+      delete changes.password;
+    }
     try {
       const response = await api.patch("users/me/", changes);
       setUser(response.data); // the NavBar and every page see the new values right away
@@ -54,7 +58,8 @@ export default function SettingsPage() {
         </div>
         <div>
           <label htmlFor="email" className={label}>Email</label>
-          <input id="email" name="email" type="email" value={form.email} onChange={handleChange} className={input} aria-describedby="email-error" />
+          <input id="email" name="email" type="email" value={form.email} onChange={handleChange} className={input}
+            disabled={user.is_demo} aria-describedby={user.is_demo ? "demo-login-note" : undefined} />
           <FieldError errors={errors} name="email" />
         </div>
         <div>
@@ -70,7 +75,11 @@ export default function SettingsPage() {
         </label>
         <div>
           <label htmlFor="password" className={label}>New password (leave blank to keep yours)</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" value={form.password} onChange={handleChange} className={input} aria-describedby="password-error" />
+          <input id="password" name="password" type="password" autoComplete="new-password" value={form.password} onChange={handleChange} className={input}
+            disabled={user.is_demo} aria-describedby={user.is_demo ? "demo-login-note" : undefined} />
+          {user.is_demo && (
+            <p id="demo-login-note" className="mt-1 text-sm text-sticker/70">The demo account's email and password can't be changed.</p>
+          )}
           <FieldError errors={errors} name="password" />
         </div>
         {message && <p role="status" className="rounded-lg bg-teal/30 px-3 py-2 font-semibold">{message}</p>}

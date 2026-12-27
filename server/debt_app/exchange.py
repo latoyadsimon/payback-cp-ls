@@ -45,8 +45,11 @@ def get_rates(base):
     return rates
 
 
-def convert(amount, from_currency, to_currency):
-    """Converts a Decimal amount between currencies, rounded to cents."""
+# def convert(amount, from_currency, to_currency):
+#     """Converts a Decimal amount between currencies, rounded to cents."""
+def convert(amount, from_currency, to_currency, places="0.01"):
+    """Converts a Decimal amount between currencies, rounded to cents (or to `places`)."""
+
     from_currency, to_currency = from_currency.upper(), to_currency.upper()
     if from_currency == to_currency:
         return amount
@@ -54,4 +57,23 @@ def convert(amount, from_currency, to_currency):
     if to_currency not in rates:
         raise ExchangeRateError(f"Unknown currency: {to_currency}")
     rate = Decimal(str(rates[to_currency]))
-    return (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # return (amount * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return (amount * rate).quantize(Decimal(places), rounding=ROUND_HALF_UP)
+
+
+def rates_snapshot(debt):
+    """
+    Day 5: today's rate from the debt's currency to each person's home currency, saved on
+    the debt when it's accepted, e.g. {"USD": "1.082100"}. A person whose home currency is
+    the debt's currency needs no rate. If a rate can't be fetched, it's simply left out.
+    """
+    snapshot = {}
+    for person in (debt.lender, debt.borrower):
+        home = person.home_currency
+        if home == debt.currency or home in snapshot:
+            continue
+        try:
+            snapshot[home] = str(convert(Decimal("1"), debt.currency, home, places="0.000001"))
+        except ExchangeRateError:
+            pass
+    return snapshot

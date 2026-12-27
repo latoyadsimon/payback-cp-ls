@@ -15,6 +15,8 @@ from .models import Debt, Notification, Repayment
 from .notify import money, notify
 from .serializers import DebtSerializer, NotificationSerializer, RepaymentSerializer
 
+from .exchange import ExchangeRateError, convert, rates_snapshot
+
 
 def my_debts(user):
     """Every debt where this user is the lender OR the borrower. Nobody else's."""
@@ -115,10 +117,15 @@ class ADebt(AuthenticatedView):
             else:
                 verb = "accepted" if new_status == Debt.Status.CONFIRMED else "declined"
                 log(debt, me, f"{me.display_name} {verb} it.")
+                # Day 5: tell the person who recorded it what the answer was.
+                kind = Notification.Kind.ACCEPTED if new_status == Debt.Status.CONFIRMED else Notification.Kind.DECLINED
+                notify(debt.created_by, debt, kind,
+                       f"{me.display_name} {verb} \"{debt.reason}\" ({money(debt, debt.amount)}).")
             debt.status = new_status
             if new_status == Debt.Status.CONFIRMED:
                 debt.confirmed_at = timezone.now()
                 debt.dispute_note = ""
+                debt.accepted_rates = rates_snapshot(debt)  # Day 5: remember the rate on this day
             debt.save()
             return Response(DebtSerializer(debt, context={"request": request}).data, status=s.HTTP_200_OK)
 

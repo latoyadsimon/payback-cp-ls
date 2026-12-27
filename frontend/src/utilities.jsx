@@ -64,6 +64,14 @@ export async function userLogIn(email, password) {
   return response.data.user;
 }
 
+
+// Day 5: the "Try the demo" button. Django logs the visitor in as the shared demo account.
+export async function userDemoLogIn() {
+  const response = await api.post("auth/demo/");
+  return response.data.user;
+}
+
+
 export async function userLogOut() {
   try {
     await api.post("auth/logout/");

@@ -40,6 +40,10 @@ class AppUser(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(auto_now_add=True)
+    
+    # Day 5: the shared demo account and its made-up friends. Demo users can only see
+    # and deal with each other, never get emails, and are reset every night.
+    is_demo = models.BooleanField(default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["tag", "display_name"]

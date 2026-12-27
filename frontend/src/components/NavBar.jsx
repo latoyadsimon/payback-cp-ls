@@ -1,26 +1,32 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
-import { api, userLogOut } from "../utilities";
+// import { useEffect, useState } from "react";
+// import { Link, NavLink, useLocation } from "react-router";
+// import { api, userLogOut } from "../utilities";
+import { Link, NavLink } from "react-router";
+import { userLogOut } from "../utilities";
+
+
 
 const linkClass = ({ isActive }) =>
   `rounded px-2 py-1 text-sm font-semibold ${isActive ? "bg-lime text-asphalt" : "hover:text-lime"}`;
 
-export default function NavBar({ user, setUser }) {
-  const [unread, setUnread] = useState(0);
-  const location = useLocation();
+// export default function NavBar({ user, setUser }) {
+// Day 5: App's useAlerts() now counts the unread alerts (every 15 seconds and on every page change).
+export default function NavBar({ user, setUser, unread }) {
+//   const [unread, setUnread] = useState(0);
+//   const location = useLocation();
 
-  // Re-count unread notifications whenever the page changes.
-  useEffect(() => {
-    if (!user) return;
-    let ignore = false; // react.dev: ignore an old answer that arrives after a newer request
-    api
-      .get("notifications/", { params: { unread: "true" } })
-      .then((response) => !ignore && setUnread(response.data.length))
-      .catch(() => !ignore && setUnread(0));
-    return () => {
-      ignore = true;
-    };
-  }, [user, location.pathname]);
+//   // Re-count unread notifications whenever the page changes.
+//   useEffect(() => {
+//     if (!user) return;
+//     let ignore = false; // react.dev: ignore an old answer that arrives after a newer request
+//     api
+//       .get("notifications/", { params: { unread: "true" } })
+//       .then((response) => !ignore && setUnread(response.data.length))
+//       .catch(() => !ignore && setUnread(0));
+//     return () => {
+//       ignore = true;
+//     };
+//   }, [user, location.pathname]);
 
   async function handleLogOut() {
     await userLogOut(); // Django blacklists the refresh token and clears the cookies

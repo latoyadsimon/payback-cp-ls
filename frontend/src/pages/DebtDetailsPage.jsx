@@ -10,6 +10,8 @@ import { buttonDanger, buttonPrimary, buttonSecondary, card, focusRing, input, t
 import { useConfirm } from "../hooks/useConfirm";
 import { api, formatDate, formatMoney, readErrors } from "../utilities";
 
+import Money, {CurrencyNote} from "../components/Money";
+
 // Day 4: Payback confirms an unanswered repayment 7 days after it was submitted.
 function autoConfirmDate(repayment) {
   const date = new Date(repayment.submitted_at);
@@ -105,12 +107,12 @@ export default function DebtDetailsPage() {
         </div>
 
         <p className="mt-4 text-sm text-asphalt/70">{iAmBorrower ? "You borrowed" : "You lent"}</p>
-        <p className="money text-4xl font-bold">{formatMoney(debt.amount, debt.currency)}</p>
+        <Money debt={debt} field="amount" className="text-4xl font-bold" />
         <p className="mt-1">{debt.reason}</p>
 
         <dl className="mt-4 grid grid-cols-3 gap-4 text-sm">
-          <div><dt className="text-asphalt/70">Repaid</dt><dd className="money font-semibold">{formatMoney(debt.total_repaid, debt.currency)}</dd></div>
-          <div><dt className="text-asphalt/70">Remaining</dt><dd className="money font-semibold">{formatMoney(debt.remaining, debt.currency)}</dd></div>
+          <div><dt className="text-gray-500">Repaid</dt><dd><Money debt={debt} field="total_repaid" className="font-semibold" /></dd></div>
+          <div><dt className="text-gray-500">Remaining</dt><dd><Money debt={debt} field="remaining" className="font-semibold" /></dd></div>
           <div><dt className="text-asphalt/70">Due</dt><dd className="font-semibold">{formatDate(debt.due_date)}</dd></div>
         </dl>
         {Number(debt.total_pending) > 0 && (
