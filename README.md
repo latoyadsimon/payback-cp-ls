@@ -1,7 +1,6 @@
-
 # Payback
 
-**Live site:** https://payback-yourname.duckdns.org
+**Live site:** [payback-personal-proj-ls.duckdns.org](https://payback-personal-proj-ls.duckdns.org/)
 **Demo video:** _add your link here_
 **Try it without signing up:** press **Try the demo** on the home page
 
