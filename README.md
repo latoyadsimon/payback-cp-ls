@@ -24,10 +24,10 @@ reminders so nobody has to have the awkward conversation.
   7 days. At $0 remaining the debt is marked **PAID**. Every step is kept in the debt's history.
 - **Dashboard:** what you owe and what you're owed, converted to your home currency, requests
   waiting on you, and the next due date.
-- **Live alerts:** the app checks for new alerts every 15 seconds, shows a pop-up, and reloads
-  the page you're on, so nobody has to refresh. You're told when a request is accepted or declined.
+- **Live alerts:** the app checks for new alerts every 15 seconds, shows a pop-up, and
+  updates the unread count. Clicking a pop-up opens the debt. You're told when a request is accepted or declined.
 - **Two currencies:** a debt sent in another currency is shown in yours too, at today's rate
-  ("≈ $54.11, €50.00 agreed in EUR"), next to the rate on the day it was accepted. It's always
+  ("≈ $54.11, €50.00 agreed in EUR"). It's always
   repaid in the agreed currency, so a rate change never short-changes the lender.
 - **Reminders:** in-app notifications plus email, 3 days before the due date, on the due date,
   and every 3 days while overdue. Lenders can also send one friendly reminder a day.
@@ -60,8 +60,8 @@ API keys are never sent to the browser or committed to git.
 You need Docker Desktop and Git.
 
 ```bash
-git clone https://github.com/<you>/personal-project-payback-ls.git
-cd personal-project-payback-ls
+git clone https://github.com/latoyadsimon/payback-cp-ls.git
+cd payback-cp-ls
 cp .env.example .env          # then fill in SECRET_KEY, POSTGRES_PASSWORD and the API keys
 sudo mkdir -p /etc/letsencrypt  # Nginx shares this folder (empty on a laptop)
 docker compose up -d --build   # FRONTEND_COMMAND=watcher in .env rebuilds React on every save
@@ -97,15 +97,15 @@ docker compose exec frontend npm run lint
 
 All routes are under `/api/v1/` and need a logged-in user unless marked public.
 
-| Resource      | Routes                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Auth (public) | `POST auth/register/`, `POST auth/login/`, `POST auth/demo/`, `POST auth/refresh/`, `POST auth/logout/` |
-| Account       | `GET/PATCH users/me/`, `GET users/?tag=`                                                                      |
-| Debts         | `GET/POST debts/`, `GET debts/summary/`, `GET/PATCH/DELETE debts/<id>/`, `POST debts/<id>/remind/`        |
-| Repayments    | `GET/POST debts/<id>/repayments/`, `GET/PATCH/DELETE repayments/<id>/`                                        |
-| Blocks        | `GET/POST blocks/`, `GET/PATCH/DELETE blocks/<id>/`                                                           |
-| Notifications | `GET notifications/`, `POST notifications/read-all/`, `PATCH/DELETE notifications/<id>/`                    |
-| Rates         | `GET rates/convert/?amount=&from=&to=`                                                                          |
+| Resource      | Routes                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Auth (public) | `POST auth/register/`, `POST auth/login/`, `POST auth/demo/`, `POST auth/refresh/`                 |
+| Account       | `GET/PATCH users/me/`, `GET users/?tag=`, `POST auth/logout/`                                        |
+| Debts         | `GET/POST debts/`, `GET debts/summary/`, `GET/PATCH/DELETE debts/<id>/`, `POST debts/<id>/remind/` |
+| Repayments    | `GET/POST debts/<id>/repayments/`, `GET/PATCH/DELETE repayments/<id>/`                                 |
+| Blocks        | `GET/POST blocks/`, `GET/PATCH/DELETE blocks/<id>/`                                                    |
+| Notifications | `GET notifications/`, `POST notifications/read-all/`, `PATCH/DELETE notifications/<id>/`             |
+| Rates         | `GET rates/convert/?amount=&from=&to=`                                                                   |
 
 ## Deployment
 
