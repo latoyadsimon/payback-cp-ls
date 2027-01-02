@@ -58,7 +58,7 @@ export function useAlerts(user) {
     };
   }, [userId, location.pathname, checks]);
 
-  // useCallback: the same function every render, so each pop-up's 8-second timer isn't restarted.
+  // useCallback: the same function every render, so each pop-up's 8-second timer isn't restarted. Review this to make sure you understand.
   const dismiss = useCallback((id) => {
     setToasts((current) => current.filter((note) => note.id !== id));
   }, []);
